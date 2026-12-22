@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Green Laundry</title>
+<meta name="claude:search" content="Green Laundry: aplikasi web manajemen laundry kiloan. Pengguna mencatat order, harga dan diskon dihitung otomatis, estimasi selesai menyesuaikan antrean, status cucian diperbarui bertahap, ada data pelanggan dan pesan notifikasi pengambilan. Tampilan hijau berupa formulir, tabel, dan kartu ringkasan. Mirip aplikasi kasir laundry.">
+<style>
+:root{--bg:#f3f8f4;--card:#fff;--tx:#14261b;--mu:#587063;--ac:#1b8a4b;--ac2:#e3f3e8;--bd:#d5e3da;--er:#b42318;--wr:#a15c07;--ok:#1a7f4b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1913;--card:#17251c;--tx:#e6f1ea;--mu:#9bb4a4;--ac:#5fd08d;--ac2:#1d3326;--bd:#2a4234;--er:#ff8a80;--wr:#f5b45a;--ok:#5fd19a}}
+:root[data-theme="dark"]{--bg:#0f1913;--card:#17251c;--tx:#e6f1ea;--mu:#9bb4a4;--ac:#5fd08d;--ac2:#1d3326;--bd:#2a4234;--er:#ff8a80;--wr:#f5b45a;--ok:#5fd19a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 4px}h2{font-size:1.05rem;margin:0 0 10px}
+.sub{color:var(--mu);margin:0 0 16px;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label{display:block;font-size:.8rem;color:var(--mu);margin-bottom:3px}
+input,select,textarea{width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:90px}
+button{padding:9px 13px;border:0;border-radius:8px;background:var(--ac);color:var(--bg);font:inherit;font-weight:600;cursor:pointer}
+button.sec{background:var(--ac2);color:var(--ac)}button.sm{padding:5px 9px;font-size:.8rem}
+a{color:var(--ac)}
+button{transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+button:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,.18);filter:brightness(1.07)}
+button:active{transform:scale(.93);box-shadow:none}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@keyframes naik{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes muncul{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+.card,.msg{animation:naik .4s ease both}
+.tag{animation:muncul .25s ease both}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}
+.msg{padding:9px 12px;border-radius:8px;margin-top:10px;font-size:.9rem}
+.msg.er{background:color-mix(in srgb,var(--er) 15%,transparent);color:var(--er)}
+.msg.wr{background:color-mix(in srgb,var(--wr) 15%,transparent);color:var(--wr)}
+.msg.ok{background:var(--ac2);color:var(--ok)}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.res div{background:var(--ac2);border-radius:10px;padding:10px}
+.res b{display:block;font-size:1.15rem;color:var(--ac)}.res span{font-size:.78rem;color:var(--mu)}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--ac2);color:var(--ac);font-size:.78rem}
+.tag.l{color:var(--ok)}.tag.b{color:var(--wr)}
+</style>
+</head>
+<body>
+<main>
+<h1>🌿 Green Laundry</h1>
+<p class="sub">Catat order, hitung harga dan diskon otomatis, pantau status pengerjaan, kelola data pelanggan, dan kirim notifikasi pengambilan.</p>
+<p class="sub" id="statusSimpan" style="margin-top:-8px">Penyimpanan: lokal (browser ini saja)</p>
+
+<div class="card">
+<h2>1. Order baru</h2>
+<div class="grid">
+<div><label for="nama">Nama pelanggan</label><input id="nama" placeholder="Budi"></div>
+<div><label for="hp">No. HP</label><input id="hp" inputmode="numeric" placeholder="081234567890"></div>
+<div><label for="layanan">Layanan</label><select id="layanan"></select></div>
+<div><label for="kg">Berat (kg)</label><input id="kg" type="number" min="1" max="50" step="0.1" placeholder="5"></div>
+<div><label for="satuan">Item satuan</label><select id="satuan"></select></div>
+<div><label for="qty">Jumlah item satuan</label><input id="qty" type="number" min="0" step="1" value="0"></div>
+</div>
+<div class="row"><button onclick="tambahOrder()">Simpan order</button><button class="sec" onclick="isiContoh()">Isi contoh</button><button class="sec" onclick="resetSemua()">Hapus semua</button></div>
+<div id="pesan"></div>
+</div>
+
+<div class="card">
+<h2>2. Daftar order &amp; status pengerjaan</h2>
+<div id="kosong" class="sub">Belum ada order.</div>
+<div class="tw"><table id="tabel" hidden><thead><tr><th>No</th><th>Pelanggan</th><th>Layanan</th><th>Kg</th><th>Total</th><th>Estimasi</th><th>Status</th><th>Bayar</th><th></th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<div class="card" id="notifBox" hidden>
+<h2>3. Notifikasi pengambilan</h2>
+<textarea id="notifText" readonly></textarea>
+<div class="row"><button onclick="salinPesan()">Salin pesan</button><a id="wa" target="_blank" rel="noopener"><button class="sec">Kirim via WhatsApp</button></a><button class="sec" onclick="tutupNotif()">Tutup</button></div>
+<div id="salinInfo" class="sub" style="margin:8px 0 0"></div>
+</div>
+
+<div class="card">
+<h2>4. Data pelanggan</h2>
+<div class="grid"><div><label for="cari">Cari nama / No. HP</label><input id="cari" placeholder="Ketik untuk mencari" oninput="renderPelanggan()"></div></div>
+<div id="kosongP" class="sub" style="margin-top:10px">Belum ada pelanggan.</div>
+<div class="tw"><table id="tabelP" hidden><thead><tr><th>Nama</th><th>No. HP</th><th>Order</th><th>Total belanja</th><th>Kategori</th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<div class="card"><h2>5. Ringkasan usaha</h2><div id="ringkasan" class="sub">Belum ada data.</div></div>
+<p class="sub">Tarif dan aturan: diskon 5% untuk berat 5 kg ke atas dan 10% untuk 10 kg ke atas (hanya biaya kiloan). Kapasitas cuci 30 kg per hari. Jika antrean melebihi kapasitas, estimasi mundur 1 hari per kelipatan kapasitas. Pelanggan dengan 3 order atau lebih berstatus "Langganan". Data tersimpan otomatis di browser ini.</p>
+</main>
+<script>
+// ====== Struktur data ======
+var LAYANAN = {
+  cuci_kering:  { label: "Cuci kering",            tarif: 6000,  hari: 2 },
+  cuci_setrika: { label: "Cuci + setrika",         tarif: 8000,  hari: 3 },
+  setrika:      { label: "Setrika saja",           tarif: 5000,  hari: 2 },
+  express:      { label: "Express (cuci+setrika)", tarif: 12000, hari: 1 }
+};
+var SATUAN = {
+  none:     { label: "Tidak ada", harga: 0 },
+  bedcover: { label: "Bed cover", harga: 25000 },
+  selimut:  { label: "Selimut",   harga: 20000 },
+  sepatu:   { label: "Sepatu",    harga: 30000 }
+};
+var STATUS = ["Diterima", "Dicuci", "Disetrika", "Siap diambil", "Selesai"];
+var KAPASITAS_HARIAN = 30, MAX_EXPRESS_ANTREAN = 60;
+var orders = [];      // array of object order
+var pelanggan = [];   // array of object {nama, hp}
+var nomorBerikut = 1;
+
+// ====== Fungsi validasi ======
+function validasiOrder(nama, hp, kg, qty) {
+  if (nama === "") return "Nama pelanggan wajib diisi.";
+  if (!/^[0-9]{9,14}$/.test(hp)) return "No. HP harus berisi 9 sampai 14 digit angka.";
+  if (isNaN(kg)) return "Berat cucian wajib diisi.";
+  if (kg < 1) return "Berat minimal 1 kg (nol atau negatif tidak diterima).";
+  if (kg > 50) return "Berat maksimal 50 kg per order.";
+  if (isNaN(qty) || qty < 0 || qty % 1 !== 0) return "Jumlah item satuan harus bilangan bulat 0 atau lebih.";
+  return "";
+}
+
+// ====== Fungsi komputasi ======
+function hitungDiskon(kg) {
+  if (kg >= 10) return 0.10;
+  else if (kg >= 5) return 0.05;
+  else return 0;
+}
+function hitungHarga(kodeLayanan, kg, kodeSatuan, qty) {
+  var kiloan = LAYANAN[kodeLayanan].tarif * kg;
+  var diskon = kiloan * hitungDiskon(kg);
+  var satuan = SATUAN[kodeSatuan].harga * qty;
+  return Math.round(kiloan - diskon + satuan);
+}
+function hitungAntrean() {          // total kg yang belum siap diambil (perulangan)
+  var total = 0;
+  for (var i = 0; i < orders.length; i++) if (orders[i].status < 3) total += orders[i].kg;
+  return total;
+}
+function hitungEstimasiHari(kodeLayanan, antrean) {
+  var hari = LAYANAN[kodeLayanan].hari;
+  if (kodeLayanan !== "express") hari += Math.floor(antrean / KAPASITAS_HARIAN);
+  return hari;
+}
+function ringkasPelanggan(hp) {
+  var jml = 0, belanja = 0;
+  for (var i = 0; i < orders.length; i++) if (orders[i].hp === hp) { jml++; belanja += orders[i].total; }
+  return { jml: jml, belanja: belanja };
+}
+function buatPesan(o) {            // percabangan switch berdasarkan status
+  var kode = "LDR-" + String(o.id).padStart(3, "0");
+  switch (STATUS[o.status]) {
+    case "Siap diambil":
+      return "Halo " + o.nama + ", cucian Anda (" + kode + ") di Green Laundry sudah SELESAI dan siap diambil. Total tagihan " + formatRp(o.total) + (o.lunas ? " (sudah lunas)" : " (belum dibayar)") + ". Buka setiap hari 08.00-20.00. Terima kasih! 🌿";
+    case "Selesai":
+      return "Terima kasih " + o.nama + ", cucian " + kode + " sudah diambil. Sampai jumpa lagi di Green Laundry!";
+    default:
+      return "Halo " + o.nama + ", cucian Anda (" + kode + ") di Green Laundry berstatus: " + STATUS[o.status] + ". Estimasi selesai " + o.estimasi + ".";
+  }
+}
+function formatRp(n) { return "Rp " + n.toLocaleString("id-ID"); }
+function formatTanggal(d) { return d.toLocaleDateString("id-ID", { day: "numeric", month: "short" }); }
+
+// ====== Proses order ======
+function catatPelanggan(nama, hp) {
+  var ada = false;
+  for (var i = 0; i < pelanggan.length; i++) if (pelanggan[i].hp === hp) ada = true;
+  if (!ada) pelanggan.push({ nama: nama, hp: hp });
+}
+function buatOrder(nama, hp, kodeL, kg, kodeS, qty, antrean) {
+  var hari = hitungEstimasiHari(kodeL, antrean), d = new Date();
+  d.setDate(d.getDate() + hari);
+  catatPelanggan(nama, hp);
+  var o = { id: nomorBerikut++, nama: nama, hp: hp, layanan: kodeL, kg: kg, satuan: kodeS, qty: qty,
+            total: hitungHarga(kodeL, kg, kodeS, qty), estimasi: formatTanggal(d), hari: hari, status: 0, lunas: false };
+  orders.push(o);
+  return o;
+}
+function tambahOrder() {
+  var nama = document.getElementById("nama").value.trim();
+  var hp = document.getElementById("hp").value.trim();
+  var kg = document.getElementById("kg").value.trim() === "" ? NaN : Number(document.getElementById("kg").value);
+  var qty = document.getElementById("qty").value.trim() === "" ? 0 : Number(document.getElementById("qty").value);
+  var kodeL = document.getElementById("layanan").value, kodeS = document.getElementById("satuan").value;
+  var err = validasiOrder(nama, hp, kg, qty);
+  if (err) { pesan(err, "er"); return; }
+  var antrean = hitungAntrean();
+  if (kodeL === "express" && antrean >= MAX_EXPRESS_ANTREAN) {
+    pesan("Express ditolak: antrean " + antrean.toFixed(1) + " kg melebihi batas " + MAX_EXPRESS_ANTREAN + " kg. Pilih layanan reguler.", "wr"); return;
+  }
+  var o = buatOrder(nama, hp, kodeL, kg, kodeS, qty, antrean);
+  ["nama", "hp", "kg"].forEach(function (id) { document.getElementById(id).value = ""; });
+  document.getElementById("qty").value = 0;
+  var info = "Order LDR-" + String(o.id).padStart(3, "0") + " tersimpan. Total " + formatRp(o.total) + ", estimasi selesai " + o.estimasi + " (" + o.hari + " hari).";
+  var mundur = o.hari > LAYANAN[kodeL].hari;
+  if (mundur) info += " Estimasi mundur karena antrean " + antrean.toFixed(1) + " kg.";
+  pesan(info, mundur ? "wr" : "ok");
+  render();
+}
+function majuStatus(i) {
+  if (orders[i].status < STATUS.length - 1) orders[i].status++;
+  render();
+  if (STATUS[orders[i].status] === "Siap diambil") tampilNotif(i);   // notifikasi otomatis
+}
+function toggleBayar(i) { orders[i].lunas = !orders[i].lunas; render(); }
+function hapusOrder(i) { orders.splice(i, 1); tutupNotif(); render(); }
+function resetSemua() { orders = []; pelanggan = []; nomorBerikut = 1; pesan("", ""); tutupNotif(); render(); }
+function isiContoh() {
+  var contoh = [["Budi","081234567890","cuci_setrika",6,"none",0],["Sari","082111222333","express",3,"selimut",1],
+                ["Andi","085777888999","cuci_kering",12,"bedcover",2],["Budi","081234567890","setrika",4,"none",0]];
+  contoh.forEach(function (c) { buatOrder(c[0], c[1], c[2], c[3], c[4], c[5], hitungAntrean()); });
+  render();
+}
+
+// ====== Notifikasi ======
+function tampilNotif(i) {
+  var o = orders[i], teks = buatPesan(o);
+  document.getElementById("notifText").value = teks;
+  document.getElementById("wa").href = "https://wa.me/" + (o.hp.charAt(0) === "0" ? "62" + o.hp.slice(1) : o.hp) + "?text=" + encodeURIComponent(teks);
+  document.getElementById("salinInfo").textContent = "";
+  var box = document.getElementById("notifBox");
+  box.hidden = false;
+  box.scrollIntoView({ behavior: "smooth" });
+}
+function tutupNotif() { document.getElementById("notifBox").hidden = true; }
+function salinPesan() {
+  var t = document.getElementById("notifText"), ok = false;
+  t.select();
+  try { ok = document.execCommand("copy"); } catch (e) {}
+  document.getElementById("salinInfo").textContent = ok ? "Pesan disalin." : "Salin manual: blok teks di atas.";
+}
+
+// ====== Penyimpanan permanen (localStorage) ======
+function simpanLokal() {
+  var data = { orders: orders, pelanggan: pelanggan, nomorBerikut: nomorBerikut };
+  try { localStorage.setItem("greenLaundry", JSON.stringify(data)); } catch (e) {}
+  if (window.cloudSimpan) window.cloudSimpan(data);   // sinkron ke cloud jika diaktifkan
+}
+function muatLokal() {
+  try {
+    var d = JSON.parse(localStorage.getItem("greenLaundry"));
+    if (d && Array.isArray(d.orders) && Array.isArray(d.pelanggan)) { orders = d.orders; pelanggan = d.pelanggan; nomorBerikut = d.nomorBerikut || 1; }
+  } catch (e) {}
+}
+
+// ====== Fungsi tampilan ======
+function pesan(teks, jenis) { document.getElementById("pesan").innerHTML = teks ? '<div class="msg ' + jenis + '">' + teks + "</div>" : ""; }
+function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+function render() {
+  simpanLokal();
+  var html = "";
+  for (var i = 0; i < orders.length; i++) {
+    var o = orders[i];
+    html += "<tr><td>LDR-" + String(o.id).padStart(3, "0") + "</td><td>" + esc(o.nama) + "</td><td>" + LAYANAN[o.layanan].label +
+      "</td><td>" + o.kg + "</td><td>" + formatRp(o.total) + "</td><td>" + o.estimasi + '</td><td><span class="tag">' + STATUS[o.status] + "</span></td>" +
+      '<td><button class="sm sec" onclick="toggleBayar(' + i + ')"><span class="tag ' + (o.lunas ? "l" : "b") + '">' + (o.lunas ? "Lunas" : "Belum") + "</span></button></td>" +
+      "<td>" + (o.status < STATUS.length - 1 ? '<button class="sm" onclick="majuStatus(' + i + ')">Lanjut</button> ' : "") +
+      '<button class="sm sec" onclick="tampilNotif(' + i + ')">Notif</button> <button class="sm sec" onclick="hapusOrder(' + i + ')">✕</button></td></tr>';
+  }
+  document.querySelector("#tabel tbody").innerHTML = html;
+  document.getElementById("tabel").hidden = orders.length === 0;
+  document.getElementById("kosong").hidden = orders.length > 0;
+  renderPelanggan();
+  renderRingkasan();
+}
+function renderPelanggan() {
+  var q = document.getElementById("cari").value.trim().toLowerCase(), html = "", n = 0;
+  for (var i = 0; i < pelanggan.length; i++) {
+    var p = pelanggan[i];
+    if (q && p.nama.toLowerCase().indexOf(q) < 0 && p.hp.indexOf(q) < 0) continue;
+    var r = ringkasPelanggan(p.hp);
+    html += "<tr><td>" + esc(p.nama) + "</td><td>" + p.hp + "</td><td>" + r.jml + "</td><td>" + formatRp(r.belanja) + '</td><td><span class="tag">' + (r.jml >= 3 ? "Langganan" : "Baru") + "</span></td></tr>";
+    n++;
+  }
+  document.querySelector("#tabelP tbody").innerHTML = html;
+  document.getElementById("tabelP").hidden = n === 0;
+  document.getElementById("kosongP").hidden = n > 0;
+  document.getElementById("kosongP").textContent = pelanggan.length ? "Tidak ada pelanggan yang cocok." : "Belum ada pelanggan.";
+}
+function renderRingkasan() {
+  var el = document.getElementById("ringkasan");
+  if (orders.length === 0) { el.className = "sub"; el.innerHTML = "Belum ada data."; return; }
+  var lunas = 0, piutang = 0, hitungStatus = [0, 0, 0, 0, 0], hitungLayanan = {};
+  orders.forEach(function (o) {
+    if (o.lunas) lunas += o.total; else piutang += o.total;
+    hitungStatus[o.status]++;
+    hitungLayanan[o.layanan] = (hitungLayanan[o.layanan] || 0) + 1;
+  });
+  var terlaris = "", maks = 0;
+  for (var k in hitungLayanan) if (hitungLayanan[k] > maks) { maks = hitungLayanan[k]; terlaris = k; }
+  var antrean = hitungAntrean(), peringatan;
+  if (antrean > KAPASITAS_HARIAN) peringatan = '<div class="msg wr">Antrean ' + antrean.toFixed(1) + " kg melebihi kapasitas harian " + KAPASITAS_HARIAN + " kg. Pertimbangkan menambah jam kerja atau menahan order baru.</div>";
+  else peringatan = '<div class="msg ok">Antrean ' + antrean.toFixed(1) + " kg masih dalam kapasitas harian.</div>";
+  var st = STATUS.map(function (s, i) { return s + ": " + hitungStatus[i]; }).join(" · ");
+  el.className = "";
+  el.innerHTML = '<div class="res"><div><b>' + orders.length + "</b><span>Total order</span></div>" +
+    "<div><b>" + pelanggan.length + "</b><span>Pelanggan</span></div>" +
+    "<div><b>" + formatRp(lunas) + "</b><span>Pendapatan lunas</span></div>" +
+    "<div><b>" + formatRp(piutang) + "</b><span>Belum dibayar</span></div>" +
+    "<div><b>" + LAYANAN[terlaris].label + "</b><span>Layanan terlaris (" + maks + " order)</span></div></div>" +
+    '<p class="sub" style="margin-top:10px">' + st + "</p>" + peringatan;
+}
+
+// ====== Inisialisasi pilihan ======
+(function () {
+  var l = document.getElementById("layanan"), s = document.getElementById("satuan");
+  for (var k in LAYANAN) l.innerHTML += '<option value="' + k + '">' + LAYANAN[k].label + " - " + formatRp(LAYANAN[k].tarif) + "/kg</option>";
+  for (var j in SATUAN) s.innerHTML += '<option value="' + j + '">' + SATUAN[j].label + (SATUAN[j].harga ? " - " + formatRp(SATUAN[j].harga) : "") + "</option>";
+  muatLokal();
+  render();
+})();
+</script>
+<script type="module">
+// ====== Penyimpanan cloud (Firebase Firestore) ======
+// Isi FIREBASE_CONFIG dengan konfigurasi dari Firebase Console agar data tersinkron antar perangkat.
+var FIREBASE_CONFIG = null;
+function setStatus(t) { document.getElementById("statusSimpan").textContent = t; }
+if (FIREBASE_CONFIG) {
+  try {
+    var appMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    var fsMod = await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js");
+    var db = fsMod.getFirestore(appMod.initializeApp(FIREBASE_CONFIG));
+    var ref = fsMod.doc(db, "laundry", "data");
+    var terakhir = "", dariCloud = false;
+    window.cloudSimpan = function (data) {
+      var teks = JSON.stringify(data);
+      if (dariCloud || teks === terakhir) return;
+      terakhir = teks;
+      fsMod.setDoc(ref, { json: teks }).catch(function () { setStatus("Penyimpanan: gagal menyimpan ke cloud"); });
+    };
+    fsMod.onSnapshot(ref, function (snap) {
+      setStatus("Penyimpanan: cloud aktif (tersinkron antar perangkat)");
+      if (!snap.exists()) { window.cloudSimpan({ orders: orders, pelanggan: pelanggan, nomorBerikut: nomorBerikut }); return; }
+      var teks = snap.data().json;
+      if (teks === terakhir) return;
+      terakhir = teks;
+      var d = JSON.parse(teks);
+      dariCloud = true;
+      orders = d.orders || []; pelanggan = d.pelanggan || []; nomorBerikut = d.nomorBerikut || 1;
+      render();
+      dariCloud = false;
+    }, function () { setStatus("Penyimpanan: cloud tidak dapat diakses, memakai penyimpanan lokal"); });
+  } catch (e) { setStatus("Penyimpanan: cloud gagal dimuat, memakai penyimpanan lokal"); }
+}
+</script>
+</body>
+</html>
